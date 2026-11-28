@@ -53,29 +53,29 @@ public class Dijkstra {
         distMap.put(vertexList.get(startIndex), 0);
         priorityQueue.add(new Node(startIndex, 0));
 
-        while (!priorityQueue.isEmpty()) {
+        while (!priorityQueue.isEmpty()) { //enquanto tem vertice pra processar
             Node current = priorityQueue.poll();
-            if (visited.contains(current.index)) {
+            if (visited.contains(current.index)) { //pula se ja viu esse vertice
                 continue;
             }
             visited.add(current.index);
             int currentIndex = current.index;
-            List<Edge> neighbors = adjacencyListRef.get(currentIndex);
+            List<Edge> neighbors = adjacencyListRef.get(currentIndex); //pega os vertices que conseguimos chegar a partir desse vertice
             if (neighbors != null) {
                 for (Edge edge : neighbors) {
-                    if (edge.neighborIndex >= 0 && edge.neighborIndex < vertexList.size()) {
+                    if (edge.neighborIndex >= 0 && edge.neighborIndex < vertexList.size()) { //validacao
                         int currentDistance = distMap.get(vertexList.get(currentIndex));
-                        int newDistance = currentDistance + edge.weight;
+                        int newDistance = currentDistance + edge.weight; //calcula a nova distancia (Dist passada + peso)
                         Integer existingDistance = distMap.get(vertexList.get(edge.neighborIndex));
                         boolean shouldUpdate;
-                        if (existingDistance == null) {
+                        if (existingDistance == null) { //atualiza distancia se ela não existir no mapa das distancias
                             shouldUpdate = true;
                         }
                         else{
                             comparisons++;
-                            shouldUpdate = newDistance < existingDistance;
+                            shouldUpdate = newDistance < existingDistance; //se a nova distancia for menor que a antiga atualiza
                         }
-                        if (shouldUpdate){
+                        if (shouldUpdate){ //atualiza o valor da distancia e atualiza a fila de prioridade
                             distMap.put(vertexList.get(edge.neighborIndex), newDistance);
                             priorityQueue.add(new Node(edge.neighborIndex, newDistance));
                         }
@@ -85,7 +85,7 @@ public class Dijkstra {
         }
 
         Map<String, Integer> result = new HashMap<>();
-        for (String vertex : vertexList) {
+        for (String vertex : vertexList) { //passa o mapa de distancias pra um hashmap com as distancias em relacao ao vertice escolhido
             Integer distance = distMap.get(vertex);
             if (distance != null && distance != Integer.MAX_VALUE) {
                 result.put(vertex, distance);
@@ -94,7 +94,7 @@ public class Dijkstra {
         return result;
     }
 
-    public int getDistanceBetweenFirstAndLastVertex() {
+    public int getDistanceBetweenFirstAndLastVertex() { //simplifica pra eu não ter que passar sempre o primeiro vertice e tratar o resultado
         if (vertexList == null || vertexList.isEmpty()) {
             throw new IllegalStateException("Lista de vértices está vazia");
         }
@@ -107,8 +107,8 @@ public class Dijkstra {
             return 0;
         }
 
-        Map<String, Integer> distances = run(firstVertex);
-        Integer distance = distances.get(lastVertex);
+        Map<String, Integer> distances = run(firstVertex); //chama a funcao que roda pra todos os vertices
+        Integer distance = distances.get(lastVertex); //extrai somente a distancia do ultimo vertice
         if (distance == null || distance == Integer.MAX_VALUE) {
             throw new IllegalStateException(
                     "Não existe caminho entre os vértices de índices " + firstIndex + " e " + lastIndex);

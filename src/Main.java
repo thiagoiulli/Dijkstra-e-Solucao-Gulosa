@@ -4,7 +4,7 @@ import java.util.Scanner;
 import java.io.File;
 
 public class Main {
-    public static Graph createCompleteGraph(int n) {
+    public static Graph createCompleteGraph(int n) { //cria o grafico direcional completo de N vertices
         Random r = new Random();
         Graph g = new Graph();
 
@@ -24,7 +24,7 @@ public class Main {
         return g;
     }
 
-    private static void CompArquivos(File f){
+    private static void CompArquivos(File f){ //pega a distancia minima e a comparacao dos grafos dos arquivos do moodle
         Graph g = new Graph();
         if (f.getName().contains("NY")){
             for (int i = 0; i < 264346; i++){
