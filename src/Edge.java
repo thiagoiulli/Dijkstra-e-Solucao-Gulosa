@@ -9,6 +9,6 @@ public class Edge {
 
     @Override
     public String toString() {
-        return "vertex " + neighborIndex + " (weight: " + weight + ")"; //n sei se ta certo o neighborIndex aqui
+        return "vertex " + neighborIndex + " (weight: " + weight + ")";
     }
 }

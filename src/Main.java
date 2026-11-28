@@ -1,184 +1,135 @@
+import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Queue;
+import java.util.Random;
+import java.util.Scanner;
+import java.io.File;
+import java.util.Map;
+import java.util.HashMap;
 
 class Graph {
     private List<List<Edge>> adjacencyList;
     private List<String> vertices;
+    private Map<String, Integer> vertexIndex; // nome do vértice -> índice (busca em O(1))
+    private int edgecount;
 
     public Graph() {
         this.adjacencyList = new ArrayList<>();
         this.vertices = new ArrayList<>();
+        this.vertexIndex = new HashMap<>();
+        this.edgecount = 0;
     }
 
-    // Add a new vertex to the graph
     public void addVertex(String vertex) {
-        if (!vertices.contains(vertex)) {
+        if (!vertexIndex.containsKey(vertex)) {
+            vertexIndex.put(vertex, vertices.size());
             vertices.add(vertex);
             adjacencyList.add(new ArrayList<>());
         }
     }
 
-    // Add a directed edge
     public void addEdge(String from, String to, int weight) {
-        int fromIndex = vertices.indexOf(from);
-        int toIndex = vertices.indexOf(to);
-
         if (from.equals(to) || weight <= 0){
             System.out.println("Invalid Parameters");
             return;
         }
+        Integer fromIndex = vertexIndex.get(from);
+        Integer toIndex = vertexIndex.get(to);
 
-        if (fromIndex != -1 && toIndex != -1) {
+        if (fromIndex != null && toIndex != null) {
             adjacencyList.get(fromIndex).add(new Edge(toIndex, weight));
+            edgecount++;
         } else {
-            System.out.println("Invalid edge: vertices don't exist");
+            System.out.println("Invalid edge: vertices don't exist: " + from + ", " + to);
         }
     }
 
-    // Display the graph in adjacency list format
     public void display() {
         for (int i = 0; i < adjacencyList.size(); i++) {
             StringBuilder edges = new StringBuilder();
-            List<Edge> edgeList = adjacencyList.get(i);
-            for (Edge edge : edgeList) {
-                edges.append(vertices.get(edge.neighborIndex)).append(": ").append(edge.weight).append(", ");
-            }
-            System.out.println(vertices.get(i) + " -> [" + edges.toString().trim().replaceAll(",$", "") + "]");
-        }
-    }
-
-    // Get the number of vertices
-    public int getVertexCount() {
-        return adjacencyList.size();
-    }
-
-    // Check if two vertices are connected
-    public boolean isConnected(String v1, String v2) {
-        int idx1 = vertices.indexOf(v1);
-        int idx2 = vertices.indexOf(v2);
-
-        if (idx1 == -1 || idx2 == -1) return false;
-
-        return adjacencyList.get(idx1).contains(idx2);
-    }
-
-    // BFS traversal
-    public List<String> bfsTraversal(String startVertex) {
-        List<String> result = new ArrayList<>();
-        boolean[] visited = new boolean[adjacencyList.size()];
-        Queue<Integer> queue = new java.util.LinkedList<>();
-
-        int startIndex = vertices.indexOf(startVertex);
-        if (startIndex == -1) return result;
-
-        queue.add(startIndex);
-        visited[startIndex] = true;
-
-        while (!queue.isEmpty()) {
-            int current = queue.remove();
-            result.add(vertices.get(current));
-
-            for (Edge edge : adjacencyList.get(current)) {
-                if (!visited[edge.neighborIndex]) {
-                    visited[edge.neighborIndex] = true;
-                    queue.add(edge.neighborIndex);
+            for (Edge edge : adjacencyList.get(i)) {
+                if (edges.length() > 0) {
+                    edges.append(", ");
                 }
+                edges.append(vertices.get(edge.neighborIndex)).append(": ").append(edge.weight);
             }
-        }
-
-        return result;
-    }
-
-    // DFS traversal (recursive)
-    public List<String> dfsTraversal(String startVertex) {
-        List<String> result = new ArrayList<>();
-        boolean[] visited = new boolean[adjacencyList.size()];
-
-        int startIndex = vertices.indexOf(startVertex);
-        if (startIndex == -1) return result; // Vertex not found
-
-        dfsRecursively(startIndex, visited, result);
-        return result;
-    }
-
-
-    private void dfsRecursively(int index, boolean[] visited, List<String> result) {
-        if (visited[index] || index < 0) return;
-
-        visited[index] = true;
-        result.add(vertices.get(index));
-
-        for (Edge edge : adjacencyList.get(index)) {
-            dfsRecursively(edge.neighborIndex, visited, result);
+            System.out.println(vertices.get(i) + " -> [" + edges + "]");
         }
     }
 
-    // Get neighbors of a vertex
-    public List<Edge> getNeighbors(String vertex) {
-        int index = vertices.indexOf(vertex);
-        if (index == -1) return new ArrayList<>();
-
-        List<Edge> neighbors = new ArrayList<>();
-        for (Edge edge : adjacencyList.get(index)) {
-            neighbors.add(edge);
-        }
-        return neighbors;
-    }
-
-    public int getEdgeWeight(String from, String to) {
-        int fromIndex = vertices.indexOf(from);
-        int toIndex = vertices.indexOf(to);
-
-        if (fromIndex == -1 || toIndex == -1) return 0;
-
-        for (Edge edge : adjacencyList.get(fromIndex)) {
-            if (edge.neighborIndex == toIndex) {
-                return edge.weight;
-            }
-        }
-        return 0; // Not connected
-    }
-
-    // Get vertex at specific index
-    public String getVertexAt(int index) {
-        if (index >= 0 && index < vertices.size()) {
-            return vertices.get(index);
-        }
-        return null;
-    }
-
-    // Getter público para lista de vértices
     public List<String> getVerticesList() {
         return new ArrayList<>(vertices); // Retorna uma cópia para evitar quebras de encapsulamento
     }
 
-    // Getter público para lista de adjacência (retorna cópias para evitar modificações externas)
     public List<List<Edge>> getAdjacencyList() {
-        return new ArrayList<>(adjacencyList); // Retorna uma cópia profunda da estrutura
+        // Cópia da lista externa; as listas de arestas de cada vértice são compartilhadas
+        return new ArrayList<>(adjacencyList);
     }
 
-    // Método alternativo: obter vizinhos com pesos se necessário
-    public int getEdgeWeight(int fromIndex, int toIndex) {
-        // Retorna 1 por padrão (grafo não ponderado)
-        return 1;
+    public int getEdgecount(){
+        return edgecount;
     }
 }
 
 public class Main {
-    public static void main(String[] args) {
+    public static Graph createCompleteGraph(int n) {
+        Random r = new Random();
         Graph g = new Graph();
-        g.addVertex("teste1");
-        g.addVertex("teste2");
-        g.addVertex("teste3");
-        g.addVertex("teste4");
-        g.addEdge("teste1", "teste2", 1);
-        g.addEdge("teste1", "teste3", 1);
-        g.addEdge("teste3", "teste4", 1);
-        g.display();
-        Dijkstra d = new Dijkstra(g);
-        d.run("teste1").entrySet().forEach(entry->
-                System.out.println(entry.getKey() + " = " + entry.getValue())
-        );
+
+        for (int i = 0; i < n; i++) {
+            String vertex = "V" + i;
+            g.addVertex(vertex);
+        }
+
+        for (int i = 0; i < n; i++) {
+            for (int j = i + 1; j < n; j++) {
+                String v1 = "V" + i;
+                String v2 = "V" + j;
+                g.addEdge(v1, v2, r.nextInt(100-1+1) + 1); //numero aleatorio de 1 a 100
+                g.addEdge(v2, v1, r.nextInt(100-1+1) + 1);
+            }
+        }
+
+        return g;
+    }
+
+    public static void main(String[] args) {
+        Random r = new Random();
+        String[] files = {"NY_Dist.txt", "NY_time.txt", "San_Francisco_Dist.txt", "San_Francisco_Time.txt"};
+        File f = new File("NY_Dist.txt");
+        Graph NyD = new Graph();
+        for (int i = 0; i < 264346; i++){
+            NyD.addVertex(String.valueOf(i+1)); //Cria todos os vértices
+        }
+        Scanner s;
+        try{
+            s = new Scanner(f);
+        } catch (FileNotFoundException e) {
+            throw new RuntimeException(e);
+        }
+        while (s.hasNextLine()){
+            String line = s.nextLine().trim();
+            if (line.charAt(0) == 'a'){
+                String[] split = line.split(" ");
+                NyD.addEdge(split[1], split[2], Integer.parseInt(split[3]));
+            }
+        }
+        Dijkstra dNyD = new Dijkstra(NyD);
+        System.out.println(dNyD.getDistanceBetweenFirstAndLastVertex());
+
+        //teste dos grafos de 4 até N vertices.
+//        for (int n = 4; n < 1001; n++) {
+//            Graph completeGraph = createCompleteGraph(n);
+//            if (completeGraph != null) {
+////                System.out.println("Grafo Completo com " + n + " vértices:");
+////                System.out.println("Numero de arestas:  " + completeGraph.getEdgecount());
+////                completeGraph.display();
+//                Dijkstra d = new Dijkstra(completeGraph);
+//                d.run("V" + r.nextInt(n));
+////                System.out.println("Comparacoes: " + d.getComparisons());
+////                System.out.println();
+//                System.out.println(n + "," + completeGraph.getEdgecount() + ","+ d.getComparisons());
+//            }
+//        }
     }
 }
