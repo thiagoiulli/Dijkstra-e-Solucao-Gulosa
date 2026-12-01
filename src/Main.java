@@ -63,7 +63,7 @@ public class Main {
 
         //comparacoes em cada arquivo
         for (String file : files){
-            File f = new File(file);
+            File f = new File("src/"+file);
             CompArquivos(f);
         }
 

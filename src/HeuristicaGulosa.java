@@ -1,55 +1,58 @@
-
 import java.util.*;
 
 public class HeuristicaGulosa {
 
-    private Graph graph;
     private List<String> vertices;
     private List<List<Edge>> listaAdjacencia;
 
     private int comparacoes;
+    private int retrocessos;
 
-    private int[] pai;  //guarda a aresta
-    private long[] distancias; //guarda o custo 
+    private int[] pai;          //guarda de onde viemos (vértice anterior no caminho)
+    private long[] distancias;  //guarda o custo acumulado do caminho até o vértice
     private boolean[] visitados;
 
-    class Candidato implements Comparable<Candidato> {
-        int origem;
-        int destino;
-        int peso;
-
-        public Candidato(int origem, int destino, int peso) {
-            this.origem = origem;
-            this.destino = destino;
-            this.peso = peso;
-        }
-
-        @Override
-        public int compareTo(Candidato outro) {
-            comparacoes++;    
-            return Integer.compare(this.peso, outro.peso);
-        }
-    }
-
     public HeuristicaGulosa(Graph graph) {
-        this.graph = graph;
         this.vertices = graph.getVerticesList();
         this.listaAdjacencia = graph.getAdjacencyList();
     }
 
-    public Map<String, Long> run(String startVertex) { //para executar a partir da origem
+    //explora a partir da origem até esgotar tudo que dá para alcançar
+    public Map<String, Long> run(String startVertex) {
+        return explorar(startVertex, null);
+    }
+
+    //explora a partir da origem e para assim que chegar ao destino
+    public Map<String, Long> run(String startVertex, String destination) {
+        return explorar(startVertex, destination);
+    }
+
+    private Map<String, Long> explorar(String startVertex, String destination) {
 
         int indiceOrigem = vertices.indexOf(startVertex);
 
         if (indiceOrigem == -1) {
             throw new IllegalArgumentException(
-                "Vértice não encontrado: " + startVertex
+                    "Vértice não encontrado: " + startVertex
             );
+        }
+
+        int indiceDestino = -1;
+
+        if (destination != null) {
+            indiceDestino = vertices.indexOf(destination);
+
+            if (indiceDestino == -1) {
+                throw new IllegalArgumentException(
+                        "Vértice não encontrado: " + destination
+                );
+            }
         }
 
         int n = vertices.size();
 
         comparacoes = 0;
+        retrocessos = 0;
 
         pai = new int[n];
         distancias = new long[n];
@@ -58,67 +61,84 @@ public class HeuristicaGulosa {
         Arrays.fill(pai, -1);
         Arrays.fill(distancias, Long.MAX_VALUE);
 
-        PriorityQueue<Candidato> filaPrioridade =
-                new PriorityQueue<>();
-
-        distancias[indiceOrigem] = 0;
-        visitados[indiceOrigem] = true;
-
-        adicionarCandidatos(indiceOrigem, filaPrioridade); //adiciona as arestas que saem da origem
-
-        while (!filaPrioridade.isEmpty()) {
-
-            Candidato atual = filaPrioridade.poll();
-
-            if (visitados[atual.destino]) {
-                continue;
-            }
-
-            visitados[atual.destino] = true;
-
-            pai[atual.destino] = atual.origem;
-
-            distancias[atual.destino] =
-                    distancias[atual.origem] + atual.peso;
-
-            adicionarCandidatos(atual.destino, filaPrioridade);
-        }
+        int[] pilha = new int[n];
+        int topo = 0;
 
         Map<String, Long> resultado = new LinkedHashMap<>();
 
-        for (int i = 0; i < n; i++) {
+        distancias[indiceOrigem] = 0;
+        entrar(indiceOrigem, pilha, topo++, resultado);
 
-            if (visitados[i]) {
-                resultado.put(vertices.get(i), distancias[i]);
+        while (topo > 0) {
+
+            int atual = pilha[topo - 1];
+
+            if (atual == indiceDestino) {
+                break;
             }
+
+            Edge escolhida = escolherMelhorAresta(atual);
+
+            if (escolhida == null) {
+                //volta para o vértice anterior
+                topo--;
+                retrocessos++;
+                continue;
+            }
+
+            int proximo = escolhida.neighborIndex;
+
+            pai[proximo] = atual;
+            distancias[proximo] = distancias[atual] + escolhida.weight;
+
+            entrar(proximo, pilha, topo++, resultado);
         }
 
         return resultado;
     }
 
-    //adiciona as arestas de um vértice à fila
-    private void adicionarCandidatos(
-            int vertice,
-            PriorityQueue<Candidato> filaPrioridade) {
+    //marca o vértice como visitado e empilha
+    private void entrar(int vertice, int[] pilha, int posicao, Map<String, Long> resultado) {
+
+        visitados[vertice] = true;
+        pilha[posicao] = vertice;
+
+        resultado.put(vertices.get(vertice), distancias[vertice]);
+    }
+
+    //olha só as arestas do vértice e devolve a de menor peso que leva a um vértice não visitado (null se não houver)
+    private Edge escolherMelhorAresta(int vertice) {
 
         List<Edge> vizinhos = listaAdjacencia.get(vertice);
 
-        for (Edge edge : vizinhos) {
+        if (vizinhos == null) {
+            return null;
+        }
 
-            comparacoes++;
+        Edge melhor = null;
+
+        for (Edge edge : vizinhos) {
 
             int vizinho = edge.neighborIndex;
 
-            if (!visitados[vizinho]) {
+            if (vizinho < 0 || vizinho >= visitados.length || visitados[vizinho]) {
+                continue;
+            }
 
-                filaPrioridade.add(
-                    new Candidato(vertice, vizinho, edge.weight)
-                );
+            if (melhor == null) {
+                melhor = edge;
+            } else {
+                comparacoes++; //comparação entre pesos de candidatos
+                if (edge.weight < melhor.weight) { //se empatar cata o primeiro da lista
+                    melhor = edge;
+                }
             }
         }
+
+        return melhor;
     }
 
-    //retorna o caminho da origem até um destino
+    //retorna o caminho da origem até um destino (vazio se o vértice não foi alcançado)
     public List<String> getPath(String destination) {
 
         int indiceDestino = vertices.indexOf(destination);
@@ -142,7 +162,7 @@ public class HeuristicaGulosa {
         return caminho;
     }
 
-    //retorna agora a distância acumulada
+    //retorna a distância acumulada do caminho até o destino (Long MAX_VALUE se não foi alcançado)
     public long getDistance(String destination) {
 
         int indice = vertices.indexOf(destination);
@@ -158,7 +178,8 @@ public class HeuristicaGulosa {
         return comparacoes;
     }
 
-    public void resetComparisons() {
-        comparacoes = 0;
+    //quantas vezes a busca voltou atrás por causa de um caminho invalido
+    public int getBacktracks() {
+        return retrocessos;
     }
 }
